@@ -22,14 +22,14 @@
     "@react-navigation/bottom-tabs": "^7.20.0",
     "@react-navigation/native": "^7.4.1",
     "@react-navigation/native-stack": "^7.20.0",
-    "expo": "~58.0.26",
+    "expo": "~58.1.1",
     "expo-font": "~58.0.11",
     "expo-haptics": "~58.0.8",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
-    "expo-location": "~58.0.22",
-    "expo-notifications": "~58.1.9",
-    "expo-splash-screen": "~58.0.14",
+    "expo-location": "~58.0.24",
+    "expo-notifications": "~58.1.11",
+    "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "lucide-react-native": "^1.71.0",
     "react": "19.3.0",
@@ -48,7 +48,7 @@
     "eslint-config-expo": "~58.0.4",
     "eslint-plugin-security": "^4.2.1",
     "jest": "~30.5.2",
-    "jest-expo": "~58.0.15",
+    "jest-expo": "~58.0.16",
     "typescript": "~6.0.3"
   },
   "overrides": {
@@ -56,27 +56,27 @@
     "uuid": "^14.0.0",
     "@expo/cli": {
       "zod": "^4.6.7",
-      "glob": "14.0.3"
+      "glob": "14.0.8"
     },
     "@expo/fingerprint": {
-      "glob": "14.0.3",
-      "minimatch": "11.0.4"
+      "glob": "14.0.8",
+      "minimatch": "11.0.10"
     },
     "@jest/reporters": {
-      "glob": "14.0.3"
+      "glob": "14.0.8"
     },
     "jest-config": {
-      "glob": "14.0.3"
+      "glob": "14.0.8"
     },
     "jest-runtime": {
-      "glob": "14.0.3"
+      "glob": "14.0.8"
     },
     "test-exclude": {
-      "glob": "14.0.3",
-      "minimatch": "11.0.4"
+      "glob": "14.0.8",
+      "minimatch": "11.0.10"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.4"
+      "minimatch": "11.0.10"
     }
   },
   "private": true
