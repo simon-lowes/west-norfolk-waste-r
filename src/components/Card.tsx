@@ -1,12 +1,12 @@
 import React, { ReactNode, useRef } from 'react';
-import { View, StyleSheet, ViewStyle, Pressable, Animated, Platform } from 'react-native';
+import { View, StyleSheet, ViewStyle, StyleProp, Pressable, Animated, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme';
 import { createPressAnimation } from '../utils';
 
 interface CardProps {
   children: ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   variant?: 'default' | 'elevated' | 'outlined';
   hapticFeedback?: boolean;

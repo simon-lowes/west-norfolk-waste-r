@@ -13,9 +13,10 @@ import { useProperty, useCollections, useAlerts, useDismissedAlerts } from '../h
 import { Card, CollectionCard, HeroCollectionCard, AlertCard, EmptyState, Button } from '../components';
 import { MapPin, Calendar, Bell, ChevronRight, Search } from 'lucide-react-native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import type { RootTabParamList } from '../types';
 
 type HomeScreenProps = {
-  navigation: BottomTabNavigationProp<any>;
+  navigation: BottomTabNavigationProp<RootTabParamList, 'Home'>;
 };
 
 export function HomeScreen({ navigation }: HomeScreenProps) {

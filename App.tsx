@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -13,30 +13,14 @@ import {
   Search,
   MapPin,
   MoreHorizontal,
+  ChevronLeft,
 } from 'lucide-react-native';
 
 import { ThemeProvider, useTheme, setFontsLoaded } from './src/theme';
 import { DevModeProvider } from './src/context/DevModeContext';
 import { PropertyProvider } from './src/context/PropertyContext';
 import { DismissedAlertsProvider } from './src/context/DismissedAlertsContext';
-
-// Keep the splash screen visible while we fetch fonts
-SplashScreen.preventAutoHideAsync().catch(() => {
-  // Ignore errors - splash may already be hidden
-});
-
-// Show notifications when app is in foreground
-if (Platform.OS !== 'web') {
-  const Notifications = require('expo-notifications');
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
-}
+import type { RootTabParamList, MoreStackParamList } from './src/types';
 import {
   HomeScreen,
   FindBinDayScreen,
@@ -48,8 +32,27 @@ import {
 } from './src/screens';
 import { MoreScreen } from './src/screens/MoreScreen';
 
-const Tab = createBottomTabNavigator();
-const Stack = createNativeStackNavigator();
+// Keep the splash screen visible while we fetch fonts
+SplashScreen.preventAutoHideAsync().catch(() => {
+  // Ignore errors - splash may already be hidden
+});
+
+// Show notifications when app is in foreground
+if (Platform.OS !== 'web') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const Notifications = require('expo-notifications');
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+const Tab = createBottomTabNavigator<RootTabParamList>();
+const Stack = createNativeStackNavigator<MoreStackParamList>();
 
 const MORE_RESET_TIMEOUT_MS = 30_000;
 
@@ -59,14 +62,61 @@ function MoreStack() {
 
   return (
     <Stack.Navigator
-      screenOptions={{
-        headerShown: false,
-      }}
+      initialRouteName="MoreHome"
+      screenOptions={({ navigation }) => ({
+        headerShown: true,
+        headerTitle: '',
+        headerShadowVisible: false,
+        headerStyle: {
+          backgroundColor: colors.background,
+        },
+        headerTintColor: colors.primary,
+        headerBackVisible: false,
+        headerLeft: () => (
+          <Pressable
+            onPress={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate('MoreHome');
+              }
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.backButton,
+              { opacity: pressed ? 0.6 : 1 },
+            ]}
+          >
+            <ChevronLeft size={22} color={colors.primary} strokeWidth={2} />
+            <Text style={[styles.backButtonText, { color: colors.primary }]}>
+              Back
+            </Text>
+          </Pressable>
+        ),
+      })}
     >
-      <Stack.Screen name="MoreHome" component={MoreScreen} />
-      <Stack.Screen name="Settings" component={SettingsScreen} />
-      <Stack.Screen name="Alerts" component={ServiceAlertsScreen} />
-      <Stack.Screen name="Report" component={ReportIssueScreen} />
+      <Stack.Screen
+        name="MoreHome"
+        component={MoreScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: 'Settings' }}
+      />
+      <Stack.Screen
+        name="Alerts"
+        component={ServiceAlertsScreen}
+        options={{ title: 'Service Alerts' }}
+      />
+      <Stack.Screen
+        name="Report"
+        component={ReportIssueScreen}
+        options={{ title: 'Report an Issue' }}
+      />
     </Stack.Navigator>
   );
 }
@@ -74,6 +124,15 @@ function MoreStack() {
 function AppNavigator() {
   const { colors, layout, isDark } = useTheme();
   const moreResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (moreResetTimeoutRef.current) {
+        clearTimeout(moreResetTimeoutRef.current);
+        moreResetTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   return (
     <NavigationContainer>
@@ -148,9 +207,12 @@ function AppNavigator() {
           }}
           listeners={({ navigation }) => ({
             blur: () => {
+              if (moreResetTimeoutRef.current) {
+                clearTimeout(moreResetTimeoutRef.current);
+              }
               moreResetTimeoutRef.current = setTimeout(() => {
                 const state = navigation.getState();
-                const routes = state.routes.map((route: any) =>
+                const routes = state.routes.map((route) =>
                   route.name === 'More'
                     ? { ...route, state: { routes: [{ name: 'MoreHome' }], index: 0 } }
                     : route
@@ -173,18 +235,20 @@ function AppNavigator() {
 }
 
 export default function App() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Nunito_700Bold,
   });
 
   useEffect(() => {
-    if (fontsLoaded) {
-      setFontsLoaded(true);
-      SplashScreen.hideAsync();
+    if (fontsLoaded || fontError) {
+      setFontsLoaded(fontsLoaded && !fontError);
+      SplashScreen.hideAsync().catch(() => {
+        // Ignore errors - splash may already be hidden
+      });
     }
-  }, [fontsLoaded]);
+  }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded) {
+  if (!fontsLoaded && !fontError) {
     return null;
   }
 
@@ -202,3 +266,17 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+    paddingRight: 8,
+  },
+  backButtonText: {
+    fontSize: 16,
+    fontWeight: '500',
+    marginLeft: 2,
+  },
+});

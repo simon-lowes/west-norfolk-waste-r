@@ -14,11 +14,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useTheme, areFontsLoaded, typography, ThemePreference } from '../theme';
-import { useProperty, useDevMode } from '../hooks';
+import { useProperty, useDevMode, useNotifications } from '../hooks';
 import { Property } from '../types';
-import { Card, ThemeToggle, Button, SearchInput } from '../components';
+import { matchesPropertySearch } from '../utils';
+import { Card, ThemeToggle, SearchInput } from '../components';
 import { MapPin, Check, X, ChevronRight, Palette, FlaskConical, Bell } from 'lucide-react-native';
-import { useNotifications } from '../hooks';
 
 // Number of taps on version to reveal dev mode
 const DEV_MODE_TAP_COUNT = 5;
@@ -36,7 +36,7 @@ const getThemeLabel = (preference: ThemePreference, isDark: boolean): string => 
 };
 
 export function SettingsScreen() {
-  const { colors, layout, isDark, preference } = useTheme();
+  const { colors, isDark, preference } = useTheme();
   const { selectedProperty, setSelectedProperty, allProperties } = useProperty();
   const { isDemoMode, toggleMode } = useDevMode();
   const { isEnabled: notificationsEnabled, toggleNotifications } = useNotifications(selectedProperty);
@@ -44,7 +44,7 @@ export function SettingsScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showDevMode, setShowDevMode] = useState(false);
   const tapCountRef = useRef(0);
-  const tapTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Clean up timer on unmount
   useEffect(() => {
@@ -92,15 +92,8 @@ export function SettingsScreen() {
     toggleMode();
   };
 
-  // Filter properties by search query
-  const filteredProperties = allProperties.filter((p) => {
-    if (!searchQuery) return true;
-    const query = searchQuery.toLowerCase();
-    return (
-      p.address.toLowerCase().includes(query) ||
-      p.postcode.toLowerCase().includes(query)
-    );
-  });
+  // Filter properties by address or normalized UK postcode (e.g. "PE301HQ" -> "PE30 1HQ")
+  const filteredProperties = allProperties.filter((p) => matchesPropertySearch(p, searchQuery));
 
   const selectProperty = (property: Property) => {
     setSelectedProperty(property);
@@ -135,7 +128,7 @@ export function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={[]}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}

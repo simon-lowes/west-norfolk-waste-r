@@ -12,9 +12,10 @@ import { useProperty, useCollections } from '../hooks';
 import { CollectionCard, EmptyState, Button } from '../components';
 import { Calendar } from 'lucide-react-native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import type { RootTabParamList } from '../types';
 
 type FindBinDayScreenProps = {
-  navigation: BottomTabNavigationProp<any>;
+  navigation: BottomTabNavigationProp<RootTabParamList, 'Schedule'>;
 };
 
 export function FindBinDayScreen({ navigation }: FindBinDayScreenProps) {
@@ -25,7 +26,6 @@ export function FindBinDayScreen({ navigation }: FindBinDayScreenProps) {
 
   // Calculate columns based on screen width
   const isWide = width > 600;
-  const numColumns = isWide ? 2 : 1;
 
   if (!selectedProperty) {
     return (
@@ -46,7 +46,7 @@ export function FindBinDayScreen({ navigation }: FindBinDayScreenProps) {
           action={
             <Button
               title="Select Property"
-              onPress={() => navigation.navigate('Settings')}
+              onPress={() => navigation.navigate('More', { screen: 'Settings' })}
             />
           }
         />

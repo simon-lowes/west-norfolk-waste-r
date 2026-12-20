@@ -22,9 +22,10 @@ import {
   Database,
 } from 'lucide-react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { MoreStackParamList } from '../types';
 
 type MoreScreenProps = {
-  navigation: NativeStackNavigationProp<any>;
+  navigation: NativeStackNavigationProp<MoreStackParamList, 'MoreHome'>;
 };
 
 interface MenuItemProps {

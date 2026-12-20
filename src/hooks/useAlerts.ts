@@ -4,7 +4,7 @@ import { mockAlerts } from '../data';
 import { useDevMode } from './useDevMode';
 import { useBankHolidays } from './useBankHolidays';
 import { useWeatherWarnings } from './useWeatherWarnings';
-import { BankHoliday, WeatherWarning } from '../api';
+import { BankHoliday, WeatherWarning, parseIsoDateParts, parseIsoLocalDate } from '../api';
 
 interface UseAlertsResult {
   alerts: ServiceAlert[];
@@ -20,10 +20,14 @@ interface UseAlertsResult {
 /**
  * Generate a ServiceAlert from a bank holiday
  */
-function generateBankHolidayAlert(holiday: BankHoliday, daysUntil: number): ServiceAlert {
-  const startDate = new Date();
-  const endDate = new Date(holiday.date);
-  endDate.setDate(endDate.getDate() + 1); // Include the holiday day
+export function generateBankHolidayAlert(
+  holiday: BankHoliday,
+  daysUntil: number,
+  now: Date = new Date()
+): ServiceAlert {
+  const startDate = new Date(now);
+  const endDate = parseIsoLocalDate(holiday.date);
+  endDate.setDate(endDate.getDate() + 1); // Include the full local holiday day
 
   return {
     id: `bank-holiday-${holiday.date}`,
@@ -37,14 +41,19 @@ function generateBankHolidayAlert(holiday: BankHoliday, daysUntil: number): Serv
 }
 
 /**
- * Format a holiday date nicely
+ * Format a GOV.UK YYYY-MM-DD holiday date nicely without local timezone day shift
  */
-function formatHolidayDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('en-GB', {
+export function formatHolidayDate(dateStr: string): string {
+  const parts = parseIsoDateParts(dateStr);
+  if (!parts) {
+    return dateStr;
+  }
+  const utcDate = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+  return utcDate.toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    timeZone: 'UTC',
   });
 }
 
@@ -104,7 +113,7 @@ export function useAlerts(postcode: string | null): UseAlertsResult {
     const realAlerts: ServiceAlert[] = [];
 
     // Add bank holiday alert if there's an upcoming holiday
-    if (upcomingHoliday && daysUntilHoliday !== null && daysUntilHoliday <= 7) {
+    if (upcomingHoliday && daysUntilHoliday !== null && daysUntilHoliday >= 0 && daysUntilHoliday <= 7) {
       realAlerts.push(generateBankHolidayAlert(upcomingHoliday, daysUntilHoliday));
     }
 

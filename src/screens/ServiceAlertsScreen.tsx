@@ -48,7 +48,7 @@ export function ServiceAlertsScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={[]}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>
@@ -91,7 +91,7 @@ export function ServiceAlertsScreen() {
                 </View>
               ))}
             </View>
-          ) : null
+          ) : undefined
         }
       />
     </SafeAreaView>
