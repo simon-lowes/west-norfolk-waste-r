@@ -248,6 +248,11 @@ describe('dateUtils', () => {
       expect(formatDaysUntil(8)).toBe('In 8 days');
       expect(formatDaysUntil(14)).toBe('In 14 days');
     });
+
+    it('should handle negative day counts gracefully instead of "In -1 days"', () => {
+      expect(formatDaysUntil(-1)).toBe('Yesterday');
+      expect(formatDaysUntil(-3)).toBe('3 days ago');
+    });
   });
 
   describe('isToday', () => {
