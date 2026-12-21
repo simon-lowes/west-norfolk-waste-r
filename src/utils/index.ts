@@ -26,3 +26,10 @@ export {
   createBounceAnimation,
   hapticIntensity,
 } from './animations';
+
+export {
+  normalizePostcode,
+  compactPostcode,
+  postcodeMatchesFilter,
+  matchesPropertySearch,
+} from './postcodeUtils';

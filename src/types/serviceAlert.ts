@@ -1,5 +1,7 @@
 // Service alert type - represents a service notification or disruption
 
+import { postcodeMatchesFilter } from '../utils/postcodeUtils';
+
 export enum AlertSeverity {
   URGENT = 'urgent',   // Critical - service disruption
   WARNING = 'warning', // Important - action may be required
@@ -22,9 +24,7 @@ export function alertAffectsPostcode(alert: ServiceAlert, postcode: string): boo
   if (alert.affectedPostcodes.length === 0) {
     return true;
   }
-  return alert.affectedPostcodes.some(
-    (p) => postcode.toUpperCase().startsWith(p.toUpperCase())
-  );
+  return alert.affectedPostcodes.some((filter) => postcodeMatchesFilter(postcode, filter));
 }
 
 // Helper to check if alert is currently active

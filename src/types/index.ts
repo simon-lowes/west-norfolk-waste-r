@@ -17,3 +17,7 @@ export {
   type Report,
   getReportTypeName
 } from './report';
+export type {
+  RootTabParamList,
+  MoreStackParamList
+} from './navigation';

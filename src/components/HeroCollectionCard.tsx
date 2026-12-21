@@ -136,7 +136,11 @@ const styles = StyleSheet.create({
     minHeight: 140,
   },
   patternOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     backgroundColor: 'rgba(255,255,255,0.05)',
   },
   content: {

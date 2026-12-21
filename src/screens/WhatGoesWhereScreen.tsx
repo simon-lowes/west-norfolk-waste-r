@@ -219,7 +219,7 @@ export function WhatGoesWhereScreen() {
             styles.listContent,
             results.length === 0 && styles.listContentEmpty,
           ]}
-          ListHeaderComponent={results.length > 0 ? renderResultsHeader : null}
+          ListHeaderComponent={results.length > 0 ? renderResultsHeader : undefined}
           ListEmptyComponent={renderNoResults}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
