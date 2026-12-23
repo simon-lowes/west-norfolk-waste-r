@@ -1,4 +1,13 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  ReactNode,
+} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const DISMISSED_ALERTS_KEY = '@west_norfolk_waste_dismissed_alerts';
@@ -17,52 +26,93 @@ interface DismissedAlertsProviderProps {
   children: ReactNode;
 }
 
-// Persist a set of dismissed alert ids to AsyncStorage.
-function persistDismissed(ids: Set<string>): void {
-  AsyncStorage.setItem(DISMISSED_ALERTS_KEY, JSON.stringify(Array.from(ids))).catch((error) => {
-    console.error('Failed to save dismissed alerts:', error);
-  });
-}
-
 export function DismissedAlertsProvider({ children }: DismissedAlertsProviderProps) {
-  const [dismissedAlertIds, setDismissedAlertIds] = useState<Set<string>>(new Set());
+  const [dismissedAlertIds, setDismissedAlertIds] = useState<Set<string>>(() => new Set());
+  const dismissedRef = useRef<Set<string>>(new Set());
+  const hasMutatedRef = useRef(false);
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  // Load dismissed alerts on mount
+  const enqueueWrite = useCallback((operation: () => Promise<void>, errorLabel: string) => {
+    writeQueueRef.current = writeQueueRef.current
+      .catch(() => {})
+      .then(operation)
+      .catch((error) => {
+        console.error(errorLabel, error);
+      });
+  }, []);
+
+  // Load dismissed alerts on mount, ignoring stale responses if unmounted or already mutated
   useEffect(() => {
+    let isMounted = true;
+
     const loadDismissed = async () => {
       try {
         const saved = await AsyncStorage.getItem(DISMISSED_ALERTS_KEY);
+        if (!isMounted || hasMutatedRef.current) {
+          return;
+        }
         if (saved) {
-          const ids = JSON.parse(saved);
-          if (Array.isArray(ids)) {
-            setDismissedAlertIds(new Set(ids));
+          const parsed: unknown = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            const validIds = parsed.filter((id): id is string => typeof id === 'string');
+            const loaded = new Set(validIds);
+            dismissedRef.current = loaded;
+            setDismissedAlertIds(loaded);
           }
         }
       } catch (error) {
-        console.warn('Failed to load dismissed alerts:', error);
+        if (isMounted) {
+          console.warn('Failed to load dismissed alerts:', error);
+        }
       }
     };
 
     loadDismissed();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const dismissAlert = useCallback((alertId: string) => {
-    setDismissedAlertIds((prev) => {
-      const newSet = new Set(prev);
-      newSet.add(alertId);
-      persistDismissed(newSet);
-      return newSet;
-    });
-  }, []);
+  const dismissAlert = useCallback(
+    (alertId: string) => {
+      hasMutatedRef.current = true;
+      if (dismissedRef.current.has(alertId)) {
+        return;
+      }
+      const next = new Set(dismissedRef.current);
+      next.add(alertId);
+      dismissedRef.current = next;
+      setDismissedAlertIds(next);
 
-  const undoDismiss = useCallback((alertId: string) => {
-    setDismissedAlertIds((prev) => {
-      const newSet = new Set(prev);
-      newSet.delete(alertId);
-      persistDismissed(newSet);
-      return newSet;
-    });
-  }, []);
+      const payload = JSON.stringify(Array.from(next));
+      enqueueWrite(
+        () => AsyncStorage.setItem(DISMISSED_ALERTS_KEY, payload),
+        'Failed to save dismissed alerts:'
+      );
+    },
+    [enqueueWrite]
+  );
+
+  const undoDismiss = useCallback(
+    (alertId: string) => {
+      hasMutatedRef.current = true;
+      if (!dismissedRef.current.has(alertId)) {
+        return;
+      }
+      const next = new Set(dismissedRef.current);
+      next.delete(alertId);
+      dismissedRef.current = next;
+      setDismissedAlertIds(next);
+
+      const payload = JSON.stringify(Array.from(next));
+      enqueueWrite(
+        () => AsyncStorage.setItem(DISMISSED_ALERTS_KEY, payload),
+        'Failed to save dismissed alerts:'
+      );
+    },
+    [enqueueWrite]
+  );
 
   const isAlertDismissed = useCallback(
     (alertId: string) => dismissedAlertIds.has(alertId),
@@ -70,19 +120,27 @@ export function DismissedAlertsProvider({ children }: DismissedAlertsProviderPro
   );
 
   const clearDismissed = useCallback(() => {
-    setDismissedAlertIds(new Set());
-    AsyncStorage.removeItem(DISMISSED_ALERTS_KEY).catch((error) => {
-      console.warn('Failed to clear dismissed alerts:', error);
-    });
-  }, []);
+    hasMutatedRef.current = true;
+    const next = new Set<string>();
+    dismissedRef.current = next;
+    setDismissedAlertIds(next);
 
-  const value: DismissedAlertsContextType = {
-    dismissedAlertIds,
-    dismissAlert,
-    undoDismiss,
-    isAlertDismissed,
-    clearDismissed,
-  };
+    enqueueWrite(
+      () => AsyncStorage.removeItem(DISMISSED_ALERTS_KEY),
+      'Failed to clear dismissed alerts:'
+    );
+  }, [enqueueWrite]);
+
+  const value = useMemo<DismissedAlertsContextType>(
+    () => ({
+      dismissedAlertIds,
+      dismissAlert,
+      undoDismiss,
+      isAlertDismissed,
+      clearDismissed,
+    }),
+    [dismissedAlertIds, dismissAlert, undoDismiss, isAlertDismissed, clearDismissed]
+  );
 
   return (
     <DismissedAlertsContext.Provider value={value}>{children}</DismissedAlertsContext.Provider>

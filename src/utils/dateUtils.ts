@@ -80,6 +80,9 @@ export function getDaysUntil(targetDate: Date, fromDate: Date = new Date()): num
  * @returns Friendly string like "Tomorrow!", "In 3 days", etc.
  */
 export function formatDaysUntil(days: number): string {
+  if (days < 0) {
+    return days === -1 ? 'Yesterday' : `${Math.abs(days)} days ago`;
+  }
   if (days === 0) {
     return 'Today!';
   } else if (days === 1) {
