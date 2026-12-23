@@ -18,44 +18,73 @@ updates:
         - "expo-*"
         - "@expo/*"
         - "jest-expo"
+        - "eslint-config-expo"
         - "babel-preset-expo"
+    groups:
+      # Bundle Expo SDK patch releases into a single PR so `npx expo install --check`
+      # passes instead of deadlocking across separate per-package PRs (#249, #349, #355-#358).
+      expo-sdk:
+        applies-to: "version-updates"
+        patterns:
+          - "expo"
+          - "expo-*"
+          - "@expo/*"
+          - "jest-expo"
+          - "eslint-config-expo"
+          - "babel-preset-expo"
+        update-types:
+          - "patch"
     ignore:
-      # --- Expo SDK 57 managed packages ---
+      # --- Expo SDK 58 managed packages ---
       #
       # These split into two groups by how package.json pins them, and they
       # need opposite Dependabot rules.
       #
-      # Group 1 — RANGED (`^57.0.7`, `~4.26.0`, ...). Expo ships SDK patches
-      # continuously and `expo install --check` fails the Build job the moment
-      # the lockfile falls behind them. Patches MUST come through here.
+      # Group 1 — RANGED (`~58.1.5`, `~4.31.0`, `~0.21.4`, `~30.5.2`, `~6.0.3`, ...).
+      # Expo ships SDK patches continuously and `expo install --check` fails the
+      # Build job the moment the lockfile falls behind them. Patches MUST come
+      # through here (grouped via `expo-sdk` for first-party Expo packages);
+      # minors/majors only move as part of an Expo SDK upgrade.
       # Blanket-ignoring these let drift accumulate across 8 packages until it
       # blocked every open PR in the repo (fixed in #249).
       - dependency-name: "expo"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "expo-*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      - dependency-name: "react-native"
+      - dependency-name: "@expo/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "jest-expo"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "eslint-config-expo"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "babel-preset-expo"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-native-screens"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-native-safe-area-context"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-web"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "jest"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Expo's `expo install --check` pins typescript to a specific minor.
+      # Only bump minor/major TS versions when upgrading the Expo SDK itself.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       #
-      # Group 2 — EXACT-pinned (`19.2.3`, `15.15.4`, `2.2.0`). Expo requires
-      # one specific version of each and `expo install --check` rejects any
-      # other, so a Dependabot patch PR here can never pass Build. These are
-      # ignored outright and only move as part of an Expo SDK upgrade.
-      # (Proved by #250/#251/#252: Expo 57 wants react/react-dom 19.2.3 and
-      # react-native-svg 15.15.4 exactly — all three PRs failed and were closed.)
+      # Group 2 — EXACT-pinned (`19.3.0`, `0.88.2`, `15.16.0`, `2.2.0`, `30.0.0`).
+      # Expo requires one specific version of each and `expo install --check`
+      # rejects any other, so a Dependabot PR here can never pass Build. These
+      # are ignored outright and only move as part of an Expo SDK upgrade.
+      # (Proved by #250/#251/#252: Expo 57 wanted exact react/react-dom/svg
+      # versions — all three PRs failed and were closed.)
       - dependency-name: "react"
       - dependency-name: "react-dom"
+      - dependency-name: "react-native"
       - dependency-name: "react-native-svg"
       - dependency-name: "@react-native-async-storage/async-storage"
       - dependency-name: "@types/react"
-      # Expo's `expo install --check` pins typescript to a specific minor.
-      # Only bump major TS versions when upgrading the Expo SDK itself.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/jest"
 
   - package-ecosystem: "github-actions"
     directory: "/"
