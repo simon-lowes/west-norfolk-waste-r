@@ -119,7 +119,10 @@ The app moved from SDK 57 to SDK 58 on 20 Oct 2026 (#294). Nothing in `ios/` or 
 - **Testing**: jest-expo 58 pairs with jest 30 (`jest ~30.5`, `@types/jest ^30`). Keep them together when either moves.
 
 ## CI and Dependabot
-- `ci.yml` runs Test (jest, eslint) and Build (`expo install --check`, web export) on every PR; both are required checks on `main`.
+- `ci.yml` runs Test (jest, eslint, `tsc` typecheck) and Build (`expo install --check`, web export) on every PR; both are required checks on `main`. Both jobs install with `npm ci` on Node 22, which ships npm 10.
 - `dependabot-auto-merge.yml` approves and enables auto-merge for non-major Dependabot bumps once those checks pass.
 - Expo SDK packages must be bumped together: `expo install --check` fails the Build job as soon as any one of them lags. Dependabot's one-package-at-a-time PRs cannot satisfy it on their own (see #249, #263).
+- `package.json` `overrides` sets `css-select` → `domutils: ^4.1.2`, which closes Dependabot alerts #116–#121 (domutils ≤ 4.0.2). css-select 5 declares `domutils ^3`, and domutils 4 dropped `isTag`, so css-select's built-in default adapter would throw. This is safe only because react-native-svg, css-select's only consumer, always passes its own adapter, and the app never imports `react-native-svg/css`. Drop the override once react-native-svg depends on css-select 7 or later. Keep it two levels deep: npm 10 (CI's npm) ignored a three-level `react-native-svg > css-select > domutils` override that npm 11 applies.
+- If the app starts using `react-native-svg/css`, Jest also needs `css-what|domutils|domhandler|domelementtype|dom-serializer|entities` allowed in `transformIgnorePatterns`, because they are ESM-only.
+- Regenerate `package-lock.json` with npm 11 (`npx npm@11 install --package-lock-only`). npm 10 drops the `libc` fields that Dependabot's lockfiles carry, which churns unrelated platform-binary entries.
 - A Claude-based `claude-review` job used to run in the auto-merge workflow. It was removed in September 2026 after failing on every PR since July (expired `CLAUDE_CODE_OAUTH_TOKEN`, plus upstream bugs) with nothing depending on it. The `CLAUDE_CODE_OAUTH_TOKEN` secret can be deleted. To bring it back, see https://code.claude.com/docs/en/github-actions.
